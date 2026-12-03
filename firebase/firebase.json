@@ -8,11 +8,11 @@
   },
   "functions": [
     {
-      "source": "functions"
+      "source": "../backend/functions"
     }
   ],
   "hosting": {
-    "public": "dist",
+    "public": "../frontend/dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "headers": [
       {

@@ -19,11 +19,26 @@ service cloud.firestore {
       return isSignedIn() && patientId == uid();
     }
 
+    function isDoctorFor(doctorId) {
+      return hasRole('doctor')
+        && get(/databases/$(database)/documents/users/$(uid())).data.get('doctorId', '') == doctorId;
+    }
+
+    function isHospitalFor(hospitalId) {
+      return hasRole('hospital_admin')
+        && get(/databases/$(database)/documents/users/$(uid())).data.get('hospitalId', '') == hospitalId;
+    }
+
     // Users (public profile + role)
     match /users/{userId} {
       allow read: if isSignedIn() && userId == uid();
-      allow create: if isSignedIn() && userId == uid();
-      allow update: if isSignedIn() && userId == uid();
+      allow create: if isSignedIn() && userId == uid()
+        && request.resource.data.role == 'patient'
+        && !request.resource.data.keys().hasAny(['doctorId', 'hospitalId']);
+      allow update: if isSignedIn() && userId == uid()
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.get('doctorId', '') == resource.data.get('doctorId', '')
+        && request.resource.data.get('hospitalId', '') == resource.data.get('hospitalId', '');
       allow delete: if false;
     }
 
@@ -58,12 +73,19 @@ service cloud.firestore {
 
     // Appointments
     match /appointments/{appointmentId} {
-      allow read: if isSignedIn() && (resource.data.patientId == uid() || resource.data.doctorId == uid());
+      allow read: if isSignedIn() && (
+        resource.data.patientId == uid() || isDoctorFor(resource.data.doctorId)
+        || isHospitalFor(resource.data.hospitalId) || hasRole('admin'));
       allow create: if isSignedIn() && request.resource.data.patientId == uid();
       allow update: if isSignedIn()
+        && request.resource.data.patientId == resource.data.patientId
+        && request.resource.data.doctorId == resource.data.doctorId
+        && request.resource.data.hospitalId == resource.data.hospitalId
         && (
-          resource.data.patientId == uid() // patient can cancel/reschedule their own
-          || resource.data.doctorId == uid() // doctor can mark completed, attach summary
+          resource.data.patientId == uid()
+          || isDoctorFor(resource.data.doctorId)
+          || isHospitalFor(resource.data.hospitalId)
+          || hasRole('admin')
         );
       allow delete: if isSignedIn() && resource.data.patientId == uid();
     }
@@ -86,7 +108,10 @@ service cloud.firestore {
     // ⚡ Emergency: allow guest (unauthenticated) users to CREATE a panic SOS
     //    Victim must either be guest OR must match their own uid
     match /sosRequests/{requestId} {
-      allow read, create, update: if true;
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.victimId == uid();
+      allow update: if isSignedIn() && (
+        resource.data.victimId == uid() || hasRole('hospital_admin') || hasRole('admin'));
       allow delete: if false;
     }
 
@@ -94,20 +119,20 @@ service cloud.firestore {
     // ⚡ Emergency: allow anyone to read/create assignments
     //    Helpers need to create, victims need to read who's coming. Both may be guest.
     match /sosAssignments/{assignmentId} {
-      allow read, create, update: if true;
+      allow read, create, update: if isSignedIn();
       allow delete: if false;
     }
 
     // SOS Chat Messages
     // ⚡ Emergency: allow anyone to read/write chat messages (guests included)
     match /sosMessages/{messageId} {
-      allow read, write: if true;
+      allow read, write: if isSignedIn();
     }
 
     // SOS Timeline Events
     // ⚡ Emergency: allow anyone to read/write live timeline events
     match /timelineEvents/{eventId} {
-      allow read, write: if true;
+      allow read, write: if isSignedIn();
     }
 
     // Smart Helmet telemetry — one doc per user, written by the helmet's
@@ -124,7 +149,7 @@ service cloud.firestore {
     //    by hospitalId. Victim and helper can read alerts on their own request
     //    so the SOS UI shows "Helper has alerted St. Mary's Hospital".
     match /hospitalAlerts/{alertId} {
-      allow read, create, update: if true;
+      allow read, create, update: if isSignedIn();
       allow delete: if false;
     }
 

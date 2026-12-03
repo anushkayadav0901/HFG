@@ -31,6 +31,7 @@ import { ChallengeQuizPage } from './screens/app/ChallengeQuizPage';
 import { ChallengeScenarioPage } from './screens/app/ChallengeScenarioPage';
 import { CoinsPage } from './screens/app/CoinsPage';
 import { RequireAuth } from './auth/RequireAuth';
+import { RequireRole } from './auth/RequireRole';
 
 export const router = createHashRouter([
   {
@@ -45,7 +46,7 @@ export const router = createHashRouter([
 
       // ── Full-screen emergency (no shell, no nav)
       { path: 'app/sos', element: <RequireAuth><SosPage /></RequireAuth> },
-      { path: 'admin', element: <AdminPanel /> },
+      { path: 'admin', element: <RequireRole roles={['admin']}><AdminPanel /></RequireRole> },
 
       // ── Main app with bottom nav
       {
@@ -97,8 +98,8 @@ export const router = createHashRouter([
       },
 
       // ── Portals
-      { path: 'doctor', element: <DoctorPortalPage /> },
-      { path: 'hospital', element: <HospitalPortalPage /> },
+      { path: 'doctor', element: <RequireRole roles={['doctor', 'admin']}><DoctorPortalPage /></RequireRole> },
+      { path: 'hospital', element: <RequireRole roles={['hospital_admin', 'admin']}><HospitalPortalPage /></RequireRole> },
 
       // ── Fallback
       { path: '*', element: <NotFoundPage /> },

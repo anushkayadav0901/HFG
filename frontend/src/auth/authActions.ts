@@ -2,7 +2,6 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, up
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase/client';
 import { isFirebaseConfigured } from '../app/env';
-import { registerPhoneIndex } from '../data/user';
 
 const DEMO_KEY = 'resqmed_demo_user_v1';
 
@@ -20,8 +19,7 @@ const DEMO_KEY = 'resqmed_demo_user_v1';
  */
 export async function loginWithPhone(phone: string, _otp: string): Promise<string> {
   const cleanPhone = phone.replace(/\D/g, '');
-  const email = `phone_${cleanPhone}@arogya.demo`;
-  const password = `phone_${cleanPhone}_secret`;
+  if (isFirebaseConfigured) throw new Error('Use Firebase phone OTP verification to sign in.');
 
   if (!isFirebaseConfigured) {
     const stored = localStorage.getItem(DEMO_KEY);
@@ -36,8 +34,7 @@ export async function loginWithPhone(phone: string, _otp: string): Promise<strin
     return existing.uid as string;
   }
 
-  const cred = await signInWithEmailAndPassword(auth, email, password);
-  return cred.user.uid;
+  throw new Error('Demo account not found.');
 }
 
 /**
@@ -51,7 +48,7 @@ export async function signupWithPhone(input: {
 }) {
   const cleanPhone = input.phone.replace(/\D/g, '');
   const email = `phone_${cleanPhone}@arogya.demo`;
-  const password = `phone_${cleanPhone}_secret`;
+  if (isFirebaseConfigured) throw new Error('Use Firebase phone OTP verification to register.');
 
   if (!isFirebaseConfigured) {
     const uid = `user-${cleanPhone}`;
@@ -70,28 +67,7 @@ export async function signupWithPhone(input: {
     return;
   }
 
-  let uid: string;
-  try {
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    uid = cred.user.uid;
-    await updateProfile(cred.user, { displayName: input.name });
-  } catch {
-    // Already registered. Just update profile
-    const cred = await signInWithEmailAndPassword(auth, email, password);
-    uid = cred.user.uid;
-    await updateProfile(cred.user, { displayName: input.name });
-  }
-
-  await setDoc(doc(db, 'users', uid), {
-    role: 'patient', phone: input.phone, name: input.name,
-    bloodGroup: input.bloodGroup ?? '', email, createdAt: serverTimestamp(),
-  });
-  await setDoc(doc(db, 'patients', uid), {
-    name: input.name, bloodGroup: input.bloodGroup ?? '',
-    emergencyContacts: input.emergencyContacts,
-    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
-  });
-  await registerPhoneIndex(input.phone, uid);
+  throw new Error('Demo registration failed.');
 }
 
 // ─── Legacy email/password helpers (kept for doctor/hospital portals) ──────

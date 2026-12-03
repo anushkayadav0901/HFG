@@ -249,14 +249,16 @@ export async function createSosRequest(input: Omit<SosRequestDoc, 'id' | 'primar
   if (isDemoMode) return { ...input, id: `demo-${Date.now()}` } as SosRequestDoc;
 
   // ── Part 1: duplicate-prevention ─────────────────────────────────────────
-  const existing = await getActiveSosForUser(input.victimId);
+  const pendingQuery = query(collection(db, 'sosRequests'), where('victimId', '==', input.victimId), limit(50));
+  const pendingSnapshot = await getDocs(pendingQuery);
+  const pending = pendingSnapshot.docs
+    .map((item) => ({ id: item.id, data: item.data() as Record<string, unknown> }))
+    .find(({ data }) => (data.status === 'active' || data.status === 'countdown') && !isSosStale(data));
+  const existing = pending ? mapSosDoc(pending.id, pending.data) : null;
   if (existing) {
-    console.warn('[SOS] ⚠ Existing active SOS found. Cancelling old one.');
-    try {
-      await updateDoc(doc(db, 'sosRequests', existing.id), { status: 'cancelled', updatedAt: serverTimestamp() });
-    } catch (e) {
-      console.error('Failed to cancel old SOS', e);
-    }
+    // Reuse an active request. Cancelling it and creating a new one could fan out
+    // duplicate alerts and lose responders already assigned to the incident.
+    return existing;
   }
 
   const payload: Record<string, unknown> = {

@@ -151,7 +151,9 @@ export async function updateUserProfile(uid: string, patch: Partial<UserProfile>
     } catch { /* ignore */ }
     return;
   }
-  await setDoc(doc(db, 'users', uid), patch, { merge: true });
+  const userRef = doc(db, 'users', uid);
+  const existing = await getDoc(userRef);
+  await setDoc(userRef, existing.exists() ? patch : { ...patch, role: 'patient' }, { merge: true });
 }
 
 /**

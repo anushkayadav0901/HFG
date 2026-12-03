@@ -271,6 +271,19 @@ export function listenAppointmentsForHospital(
   );
 }
 
+/** Doctor queue, scoped to a provisioned doctorId in Firestore rules. */
+export function listenAppointmentsForDoctor(doctorId: string, cb: (items: Appointment[]) => void) {
+  if (isDemoMode) {
+    const tick = () => cb(loadDemo().filter((item) => item.doctorId === doctorId));
+    tick();
+    const timer = setInterval(tick, 1500);
+    return () => clearInterval(timer);
+  }
+  const q = query(collection(db, 'appointments'), where('doctorId', '==', doctorId));
+  return onSnapshot(q, (snapshot) => cb(snapshot.docs.map((item) => mapAppointment(item.id, item.data() as any))),
+    () => cb([]));
+}
+
 /** Generic patch for an appointment (status, payment, summary fields). */
 export async function updateAppointment(
   appointmentId: string,
@@ -329,6 +342,8 @@ export function seedDemoAppointments(
   hospitalName: string,
 ): number {
   if (!isDemoMode) return 0;
+  const existing = loadDemo();
+  if (existing.some((item) => item.hospitalId === hospitalId && item.id.startsWith('demo-appt-'))) return 0;
   const now = Date.now();
   const mk = (
     offsetMs: number,
@@ -370,7 +385,6 @@ export function seedDemoAppointments(
       advice: 'Rest 1 week, ice 15 min twice daily, avoid stairs. Physiotherapy referral.',
     }),
   ];
-  const existing = loadDemo();
   saveDemo([...samples, ...existing]);
   return samples.length;
 }
