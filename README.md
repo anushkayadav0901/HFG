@@ -1,380 +1,106 @@
-<div align="center">
+# Aarogya Raksha
 
-# 🛡️ Arogya Raksha · ResQMed
+**Health domain | Hack for Good, IBS Hyderabad | Emergency help and everyday care in one place**
 
-### *Emergency ho ya check-up — sab ek hi app mein.* 🇮🇳
+Aarogya Raksha began as our Smart India Hackathon healthcare project. This repository is a fresh, independent Hack for Good development copy. It preserves the original mobile-first emergency, care and Smart Helmet vision, then adds a voice path through ElevenLabs. The earlier SIH and college cloud-computing work is acknowledged; the Git history here starts with a new baseline import, not a claim that the project was built from scratch for this event.
 
-**Uber-style emergency help** · **Hospital booking** · **Health vault** · **Safety toolkit**
+## The problem and users
 
-*English · हिन्दी · తెలుగు*
+In an accident, a bystander or injured person may struggle to request help, communicate location and medical context, and find a responding hospital quickly. Routine care is also fragmented across booking, records and emergency contacts. Aarogya Raksha serves patients, family contacts, volunteer responders and hospital teams. A low-friction voice interface is especially useful when hands are occupied or the user has limited digital literacy.
 
-</div>
+## What the prototype contains
 
----
+| Area | Implementation | Status |
+| --- | --- | --- |
+| Patient app | Dashboard, SOS countdown, care search and appointments, Medical ID, Health Vault, Safety Circle, first-aid content | Implemented; live services require Firebase configuration |
+| Emergency coordination | Firestore SOS request, assignment, timeline, hospital alert and chat data paths | Implemented; end-to-end live dispatch needs configured users and deployment verification |
+| Smart Helmet | ESP32 data bridge, Firestore helmet document listener, crash rule and optional Python ML severity service | Implemented in code; physical hardware has not been verified in this HFG copy |
+| Hospital portal | Alert and appointment UI with demonstration data path | Implemented; staff provisioning and live workflow need verification |
+| Doctor portal | New provisioned-doctor queue and consultation summary; synthetic demo queue | Implemented in code; live staff provisioning needs verification |
+| Kaya assistant | Gemini server function and local safe-response fallback | Implemented; Gemini requires a server key |
+| Aarogya voice | ElevenLabs Scribe transcription and multilingual speech via authenticated Firebase functions; voice SOS and navigation in Kaya | Implemented in code; live ElevenLabs call needs credentials and deployment verification |
+| Offline/demo | Local data fallback when Firebase is unconfigured | For synthetic demonstrations only; it does not send real alerts |
 
-<br />
+When a recent voice session exists and the page is visible, a helmet crash route attempts a spoken safety check while the original SOS countdown continues. The user can cancel a false alarm manually. Speech or autoplay failure never blocks the countdown. The browser microphone works only while the page is open and permission is granted. A Smart Helmet bridge can operate separately when its hardware, laptop bridge and Firebase service account are configured. The browser voice feature does not monitor a closed app.
 
-## 🎬 Live Prototype & Demo
-
-<div align="center">
-
-### 🔗 Live App Link : https://res-q-med-hospital-emergency.vercel.app
-
-<br />
-
-### 📱 App Screenshots
-
-<!-- 
-  📌 HOW TO ADD:
-  1. Create folder: docs/screenshots/
-  2. Add images: home.png, sos.png, care.png, safety.png
-  3. Uncomment the lines below
--->
-
-<!--
-| 🏠 Home | 🚨 SOS | 🏥 Care | 🛡️ Safety |
-|:---:|:---:|:---:|:---:|
-| ![Home](./docs/screenshots/home.png) | ![SOS](./docs/screenshots/sos.png) | ![Care](./docs/screenshots/care.png) | ![Safety](./docs/screenshots/safety.png) |
--->
-
-| 🏠 Home | 🚨 SOS | 🏥 Care | 🛡️ Safety |
-|:---:|:---:|:---:|:---:|
-|<img width="532" height="1025" alt="image" src="https://github.com/user-attachments/assets/cf2c94e4-fe33-4ec7-bafb-49e4e3622b2d" />| <img width="499" height="1024" alt="image" src="https://github.com/user-attachments/assets/b56125f2-a798-446c-a1b8-ba56ce4fe6b7" />| <img width="506" height="931" alt="image" src="https://github.com/user-attachments/assets/954381f2-b69c-4aea-b881-26c1ef731a27" /> | <img width="494" height="930" alt="image" src="https://github.com/user-attachments/assets/7a26317c-ddca-47d3-86db-70a30aa8c030" />|
-| Dashboard · SOS card · Shortcuts | Live timeline · Helpers | Departments · Booking | Medical ID · Vault · Help |
-
-<br />
-
-### 🎥 Demo Video / GIF *(optional)*
-
-<!--
-![Demo GIF](./docs/demo.gif)
--->
-https://drive.google.com/file/d/1kK0wCEoOJWTkiJVIFjvNZG1rA5H2Y_Y3/view?usp=sharing
-</div>
-
----
-
-<br />
-
-## 💡 Problem → Solution
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### 😰 The Problem
-- Emergencies mein **help late** milti hai  
-- Hospital booking **alag apps** mein  
-- Medical records **kho jaate** hain  
-- Safety info **phone unlock** ke bina nahi milti  
-
-</td>
-<td width="50%" valign="top">
-
-### ✨ Our Solution
-- **One-tap SOS** → nearby helpers + ambulance flow  
-- **Care tab** → doctor book karo 1 minute mein  
-- **Health Vault** → prescriptions safe rahein  
-- **Medical ID** → responders turant dekhein  
-
-</td>
-</tr>
-</table>
-
----
-
-<br />
-
-## ✨ Features — Detail Mein
-
-<div align="center">
-
-### 🗺️ App Flow
+## Architecture
 
 ```mermaid
 flowchart LR
-    A[🏠 Landing] --> B[📱 Phone OTP]
-    B --> C[🏡 Home]
-    C --> D[🚨 SOS]
-    C --> E[🏥 Care]
-    C --> F[🛡️ Safety]
-    C --> G[👤 Profile]
-    F --> H[❤️ Medical ID]
-    F --> I[📁 Health Vault]
-    F --> J[🤝 I Can Help]
-    F --> K[🎮 Challenges]
+  H[ESP32 Smart Helmet] --> B[Local Node bridge]
+  B --> F[(Firebase Firestore)]
+  P[Patient web / Capacitor app] --> A[Firebase Auth]
+  P --> F
+  P --> S[Firebase Storage]
+  P --> C[Firebase Cloud Functions]
+  C --> E[ElevenLabs STT and TTS]
+  C --> G[Gemini, optional]
+  F --> R[Responder and hospital views]
+  P --> M[Python ML service, optional]
 ```
 
-**Bottom Navigation:**  
-🏠 Home · 🩺 Care · **🚨 SOS** *(center FAB)* · 🛡️ Safety · 👤 Profile
+Voice request: user taps **Talk to Kaya**, grants microphone access, stops recording, and the authenticated function submits the short recording to ElevenLabs Scribe. Explicit commands route to the existing SOS countdown, hospital search, appointments or vault. General questions go to Kaya, which may use Gemini or its local fallback. ElevenLabs generates optional spoken guidance. The manual SOS button and typed chat remain usable if voice, network or microphone access fails. Voice responses omit prescription context before speech is sent to ElevenLabs.
 
-</div>
+The SOS route starts a cancellation countdown; it is **not** a call to India's 112 or 108 service. In a real emergency, call the official emergency number directly. The app's own helper and hospital alerts depend on configured Firebase data and active participants. Demo mode stores synthetic data locally and must not be presented as a live emergency dispatch.
 
-<br />
+## Run locally
 
-### 🚨 Emergency SOS
+Requirements: Node.js 22+, npm, and optionally Python 3.11+ for the ML service.
 
-| | |
-|---|---|
-| 🔴 | **One-tap SOS** — Big red button, instant trigger |
-| 🎙️ | **Voice SOS** — Bol ke help maango *(EN / HI / TE)* |
-| ⚠️ | **Crash mode** — Accident report + auto-alert |
-| 📍 | **Live location** — Share & track on map |
-| ⏱️ | **Live incident timeline** — Trigger → Helpers → Ambulance → Hospital |
-| 💬 | **In-app chat** — Victim ↔ Helper real-time |
-| 🏥 | **Hospital alerts** — ER prep notification |
-| ⛑️ | **Smart helmet sync** — Crash detection from Aarogya Helmet One |
-
-<br />
-
-### 🤝 Helper Network *(Rapido-style)*
-
-| | |
-|---|---|
-| 📡 | **Nearby SOS feed** — Live emergencies around you |
-| ✅ | **Accept & navigate** — ETA, distance, live map |
-| 🏆 | **Leaderboard** — Top helpers & Arogya Points |
-| 🚗 | **Trip history** — Helmet rides + help history |
-| 🔔 | **Popup overlay** — Incoming SOS alert even in-app |
-
-<br />
-
-### 🏥 Hospital & Care
-
-| | |
-|---|---|
-| 🩺 | **12+ departments** — Cardiology, Ortho, Dental, Pediatrics… |
-| 🗺️ | **Google Maps hospitals** — Nearby options live |
-| 🏨 | **Partner hospital** — Arogya Medicare · 24×7 booking |
-| 📅 | **Slot booking** — Dept → Hospital → Doctor → Confirm |
-| 🔔 | **Upcoming appointments** — Reminder on home screen |
-| 📁 | **Auto vault save** — Consultation records stored |
-
-<br />
-
-### 🛡️ Safety Toolkit
-
-| | |
-|---|---|
-| ❤️ | **Medical ID** — Blood group, allergies, meds · "Show Big" for paramedics |
-| 👥 | **Safety Circle** — Emergency contacts · WhatsApp/SMS cascade on SOS |
-| 📁 | **Health Vault** — Prescriptions, lab reports, X-rays upload |
-| 📞 | **Emergency helplines** — 112 · 108 · 100 · 1091 one-tap dial |
-| 🎮 | **Health challenges** — Quizzes & real-life scenarios |
-| 📊 | **Readiness score** — Profile + contacts + challenges = /100 |
-
-<br />
-
-### 🎮 Gamification & Learning
-
-| | |
-|---|---|
-| 🏅 | **Arogya Points** — Earn for helping, learning, completing profile |
-| 🎯 | **Health Day events** — Themed quizzes *(World Heart Day, etc.)* |
-| 🧠 | **Scenario challenges** — "What would you do?" first-aid situations |
-| 📈 | **Tier badges** — Rookie → Protector → Guardian → Hero |
-| 🏆 | **Community leaderboard** — Top guardians in your city |
-
-<br />
-
-### 📊 Analytics Dashboard
-
-| | |
-|---|---|
-| 📉 | **SOS trends** — Volume, severity, response times |
-| ⏱️ | **Avg. response metrics** — Helper accept · Ambulance · Hospital |
-| 🗺️ | **Hotspot map** — High-incident areas |
-| 👥 | **Guardian stats** — Community impact numbers |
-
-<br />
-
-### 🌐 Multilingual — Poora App
-
-| Language | Script | Coverage |
-|----------|--------|----------|
-| 🇬🇧 English | Latin | Full UI + voice SOS |
-| 🇮🇳 Hindi | हिन्दी | Dashboard, SOS timeline, departments, challenges |
-| 🇮🇳 Telugu | తెలుగు | Dashboard, SOS timeline, departments, challenges |
-
-<br />
-
-### ⛑️ Smart Helmet Integration
-
-| | |
-|---|---|
-| 🔗 | **Pair helmet** — BLE / QR demo pairing |
-| 🔋 | **Live status** — Battery, connection, sensor health |
-| 💥 | **Crash detection** — Auto SOS trigger |
-| 🛣️ | **Ride history** — Daily km & trip log |
-
----
-
-<br />
-
-## 🏗️ Tech Stack
-
-<div align="center">
-
-| Layer | Tools |
-|-------|-------|
-| ⚛️ **Frontend** | React 19 · TypeScript · Vite 8 · Tailwind CSS · Framer Motion |
-| 🧭 **Routing** | React Router — Hash mode *(static hosting friendly)* |
-| 🔥 **Backend** | Firebase Auth · Firestore · Storage · Cloud Functions |
-| 🗺️ **Maps** | Google Maps JavaScript API |
-| 🌐 **i18n** | i18next · react-i18next |
-| 📱 **Mobile-ready** | Capacitor *(Android / iOS scaffold)* |
-
-</div>
-
----
-
-<br />
-
-## 🚀 Quick Start
-
-```bash
-# 1️⃣ Clone
-git clone https://github.com/aakriti1613/ResQMed-Hospital-Emergency.git
-cd ResQMed-Hospital-Emergency
-
-# 2️⃣ Install
-npm install
-
-# 3️⃣ Environment
-cp .env.example .env
-# ✏️ Fill VITE_FIREBASE_* and VITE_GOOGLE_MAPS_API_KEY
-
-# 4️⃣ Run 🎉
+```powershell
+cd frontend
+npm ci
+Copy-Item .env.example .env.local
 npm run dev
 ```
 
-🌐 Open **http://localhost:5173/**  
-Routes: `/#/` · `/#/login` · `/#/app`
+Without Firebase values, the web app runs in a local demo mode. For live Firebase use, fill the `VITE_FIREBASE_*` values in `frontend/.env.local`, enable Firebase phone authentication and authorised domains, deploy Firestore and Storage rules, and point `VITE_FUNCTIONS_ORIGIN` to the Functions base URL. Do not put private Gemini or ElevenLabs credentials in any `VITE_*` variable.
 
-<details>
-<summary>🧪 <b>Demo mode</b> — Firebase ke bina bhi chalega!</summary>
+For Functions:
 
-<br />
-
-`.env` mein Firebase keys **mat** daalo → app **demo mode** mein khulega:
-- ✅ Koi bhi 6-digit OTP accept  
-- ✅ UI poora explore kar sakte ho  
-- ⚠️ Production ke liye Firebase setup zaroori hai  
-
-</details>
-
----
-
-<br />
-
-## 🔐 Environment Variables
-
-| Variable | Required | Kya karta hai |
-|----------|:--------:|---------------|
-| `VITE_FIREBASE_*` | ✅ Prod | Auth · Firestore · Storage |
-| `VITE_GOOGLE_MAPS_API_KEY` | ⭐ Recommended | Hospital maps |
-| `VITE_FIREBASE_VAPID_KEY` | Optional | Push notifications |
-| `VITE_FUNCTIONS_ORIGIN` | Optional | Cloud Functions / emulator |
-
-> ⚠️ `.env` kabhi commit mat karo — sirf `.env.example` commit karo.
-
----
-
-<br />
-
-## 📦 NPM Scripts
-
-| Command | Kya hota hai |
-|---------|--------------|
-| `npm run dev` | 🔧 Dev server start |
-| `npm run build` | 🏗️ Typecheck + `dist/` build |
-| `npm run preview` | 👀 Production preview locally |
-| `npm run deploy:hosting` | 🚀 Firebase Hosting deploy |
-| `npm run deploy:rules` | 🔒 Firestore + Storage rules |
-| `npm run deploy` | 🌍 Full deploy (hosting + functions + rules) |
-
-<details>
-<summary>☁️ <b>Firebase deploy checklist</b></summary>
-
-<br />
-
-1. ✅ **Authentication** → Phone OTP enabled  
-2. ✅ **Authorized domains** → Hosting domain add karo  
-3. ✅ `npm run deploy:rules` → Security rules deploy  
-4. ✅ Google Cloud → Maps API key domain-restrict karo  
-
-</details>
-
----
-
-<br />
-
-## 📂 Project Structure
-
-```
-📦 ResQMed-Hospital-Emergency
-├── 📁 public/              Icons · PWA manifest · FCM service worker
-├── 📁 src/
-│   ├── 📁 screens/         Landing · Login · App pages · Admin · Portals
-│   ├── 📁 components/      Maps · Timeline · Readiness card · Language switcher
-│   ├── 📁 data/            SOS · Users · Hospitals · Points · Challenges
-│   ├── 📁 locales/         🇬🇧 en.json · 🇮🇳 hi.json · 🇮🇳 te.json
-│   ├── 📁 shell/           AppShell · Bottom nav · Global SOS watcher
-│   └── 📄 router.tsx       Hash routes
-├── 📁 functions/src/       ☁️ Cloud Functions
-├── 📄 firebase.json        Firebase config
-├── 📄 firestore.rules      🔒 Database security
-└── 📄 .env.example         Environment template
+```powershell
+cd backend/functions
+npm install
+npm run build
 ```
 
----
+Set `ELEVENLABS_API_KEY` as a Firebase Functions secret (`firebase functions:secrets:set ELEVENLABS_API_KEY`). Set `ELEVENLABS_VOICE_ID` in the Functions environment to a voice authorised in your ElevenLabs account. `GEMINI_API_KEY` and `MAPS_API_KEY` are optional server-side values for the existing assistant and hospital search proxy. The ElevenLabs API calls use [Scribe transcription](https://elevenlabs.io/docs/api-reference/speech-to-text/convert) and [multilingual text to speech](https://elevenlabs.io/docs/api-reference/text-to-speech/convert/). Neither key is committed.
 
-<br />
+`frontend/.env.example` lists browser configuration. The helmet bridge needs a private Firebase service account in `tools/helmet-bridge/serviceAccountKey.json`; it is gitignored. Follow [helmet setup](tools/helmet-bridge/README.md). The Python ML service and trained model files are in `ml_service/`; its large training datasets are intentionally excluded from this HFG copy. Read its documentation before using model predictions as anything beyond research demonstration.
 
-## 🗺️ Key Routes
+## Testing and deployment
 
-| Route | Screen | Emoji |
-|-------|--------|-------|
-| `/#/` | Landing page | 🏠 |
-| `/#/login` | Phone OTP login | 📱 |
-| `/#/app` | Home dashboard | 🏡 |
-| `/#/app/sos` | Emergency SOS | 🚨 |
-| `/#/app/care` | Hospital & departments | 🏥 |
-| `/#/app/safety` | Safety hub | 🛡️ |
-| `/#/app/help` | Helper dashboard | 🤝 |
-| `/#/app/challenges` | Health day quizzes | 🎮 |
-| `/#/app/analytics` | Emergency analytics | 📊 |
-| `/#/app/profile` | Profile & settings | 👤 |
+```powershell
+cd frontend
+npm test
+npm run build
+```
 
----
+The current native Node test suite covers voice command routing, negative emergency phrases, normal sensor movement and critical crash classification. These are deterministic unit tests, not a live ElevenLabs, hardware, Firebase or dispatch certification. Run `npm run build` in `backend/functions` before deployment. Deploy the `frontend/` directory to Vercel (using its `vercel.json`) or Firebase Hosting, and the backend functions, rules and indexes to the **same Firebase project**. The Firebase configuration lives in `firebase/firebase.json`; verify its paths and your target project before running `firebase deploy --config firebase/firebase.json`. Set `VITE_FUNCTIONS_ORIGIN` and Firebase browser values on the Vercel project before building. No new HFG deployment is claimed until its URL and services are tested.
 
-<br />
+The [earlier SIH prototype](https://res-q-med-hospital-emergency.vercel.app) is a reference deployment and may not include the changes in this repository. [HFG source repository](https://github.com/anushkayadav0901/HFG).
 
-## ⚠️ Important Disclaimer
+## Five-minute judge demo
 
-<div align="center">
+1. Explain the gap in emergency coordination and show patient dashboard and Medical ID.
+2. Show a synthetic crash or the existing helmet data path, clearly labelling simulated sensor values.
+3. Tap **Talk to Kaya** and say “SOS”; show the existing cancellable countdown. Cancel this demonstration before any configured alert is sent.
+4. Say “find nearby hospital” and show the care route. Show typed chat fallback and first-aid guidance.
+5. Explain Firestore alert/assignment paths and the current limits of staff and live hardware verification.
 
-### 🆘 Asli emergency mein pehle official numbers call karo
+Use synthetic profiles only. Never test by generating real emergency alerts or contacting real services. The [16:9 pitch PDF](docs/HFG_Pitch_Deck.pdf) has a cover plus nine content slides; the [presenter script](docs/HFG_DEMO_SCRIPT.md) gives timing and candid answers for the two-minute questions.
 
-# **112** · **108** · **100**
+## Safety, feasibility and limits
 
-*Yeh app official emergency services ko replace nahi karti — unke saath kaam karti hai.*
+- Firebase Auth protects the voice endpoints; the key stays in a server secret. Storage rules restrict medical files to their owner. The demo mode is local and cannot validate cloud access controls.
+- Kaya is general guidance, not a clinician. It must not diagnose or prescribe. The app shows 112 and 108 for urgent care.
+- Staff roles require trusted provisioning. The original doctor placeholder has been replaced with a queue tied to a provisioned doctor ID, but its live multi-user workflow is unverified. Some SOS collaboration rules are broader than patient-only access and need a dedicated responder membership model before real patient use. The active-request check reduces duplicate alerts but is not an atomic multi-device lock.
+- The original phone OTP UI uses Firebase phone verification when configured. Demo mode accepts synthetic OTP input only and should never be used for real patient records.
+- ElevenLabs calls, mobile microphone behaviour, physical helmet data and the new HFG deployment have not yet been verified with production credentials. API and network failures show text/manual alternatives.
+- Future work: responder-scoped Firestore policies, end-to-end emulator tests, rate limits on voice calls, clinical review, verified multilingual voice quality, and a consented mobile background service for hardware alerts.
 
-</div>
+## Attribution and submission
 
----
+This is a continuation of the team's earlier Aarogya Raksha work for SIH, with a subsequent college CCSA adaptation. Hack for Good work in this repository includes the independent baseline, authenticated ElevenLabs voice layer, command routing, security corrections, tests and this documentation. See [development audit](docs/HFG_AUDIT.md) for the evidence and remaining gaps. Git commit dates are the actual HFG work dates. The code uses Firebase, React, Vite, Google Maps, Gemini, ElevenLabs, Capacitor and Python ML libraries. AI coding assistance was used for implementation and review; generated code was checked against source and tests.
 
-<br />
-
-<div align="center">
-
-### 💚 Built with care for safer roads & healthier communities
-
-**Arogya Raksha · ResQMed**  
-*Private / Academic Project*
-
-<br />
-
-⭐ *Repo pasand aaye toh star dena mat bhoolna!* ⭐
-
-</div>
+Team names and LinkedIn profile links must be provided by the team before final hackathon submission; they are intentionally not invented here. No licence file was present in the original source snapshot; reuse rights should be confirmed by the original team before third-party distribution.
