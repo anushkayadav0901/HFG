@@ -46,6 +46,7 @@ import { IncidentTimeline, type TimelineStep } from '../../components/ui/Inciden
 import { listenTimelineEvents, type TimelineEventDoc } from '../../data/timeline';
 import { useSosEscalationMonitor } from '../../features/sos/useSosEscalationMonitor';
 import { useTranslation } from 'react-i18next';
+import { synthesizeVoice } from '../../data/voice';
 
 /** Helmet One reference: 10s auto-send countdown (same for manual SOS + crash). */
 const HELMET_COUNTDOWN_SEC = 10;
@@ -95,6 +96,20 @@ export const SosPage = () => {
   const [phase, setPhase] = useState<'countdown' | 'active' | 'safe'>('countdown');
   const [helmetFlowStep, setHelmetFlowStep] = useState<HelmetActiveStep>('alert_sent');
   const [cdown, setCdown] = useState(HELMET_COUNTDOWN_SEC);
+  useEffect(() => {
+    const lastVoiceAt = Number(sessionStorage.getItem('arogya_voice_session_at') || 0);
+    if (!isHardwareCrash || document.visibilityState !== 'visible' || Date.now() - lastVoiceAt > 5 * 60_000) return;
+    let url: string | null = null;
+    let audio: HTMLAudioElement | null = null;
+    void synthesizeVoice('Possible accident detected. Are you safe? Cancel the alert on screen if this is a false alarm. Otherwise emergency help starts after the countdown.')
+      .then((blob) => {
+        url = URL.createObjectURL(blob);
+        audio = new Audio(url);
+        return audio.play();
+      })
+      .catch(() => { /* countdown and manual controls remain independent of voice */ });
+    return () => { audio?.pause(); if (url) URL.revokeObjectURL(url); };
+  }, [isHardwareCrash]);
   const [sosId, setSosId] = useState<string | null>(null);
   const [sosLocation, setSosLocation] = useState<{ lat: number; lon: number } | null>(null);
   const [noLocationMode, setNoLocationMode] = useState(false);

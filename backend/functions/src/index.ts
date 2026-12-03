@@ -3,10 +3,68 @@ import { onRequest } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
 import admin from 'firebase-admin';
 import { z } from 'zod';
+import { defineSecret } from 'firebase-functions/params';
 
 admin.initializeApp();
 
 const corsHandler = cors({ origin: true });
+const elevenLabsKey = defineSecret('ELEVENLABS_API_KEY');
+
+async function verifiedVoiceUser(req: { headers: { authorization?: string } }): Promise<boolean> {
+  const match = /^Bearer (.+)$/.exec(req.headers.authorization || '');
+  if (!match) return false;
+  try { await admin.auth().verifyIdToken(match[1]!); return true; }
+  catch { return false; }
+}
+
+/** ElevenLabs Scribe transcription. Audio is never stored by this function. */
+export const voiceTranscribe = onRequest({ region: 'asia-south1', secrets: [elevenLabsKey], maxInstances: 10 }, (req, res) => {
+  corsHandler(req, res, async () => {
+    if (req.method !== 'POST') { res.status(405).end(); return; }
+    if (!await verifiedVoiceUser(req)) { res.status(401).json({ error: 'Authentication required' }); return; }
+    const type = req.headers['content-type'] || '';
+    if (!/^audio\/(webm|mp4|mpeg|wav|ogg)/.test(type) || !req.rawBody?.length || req.rawBody.length > 5_000_000) {
+      res.status(400).json({ error: 'Send an audio recording under 5 MB' }); return;
+    }
+    const key = elevenLabsKey.value();
+    if (!key) { res.status(503).json({ error: 'Voice service not configured' }); return; }
+    try {
+      const form = new FormData();
+      form.append('file', new Blob([new Uint8Array(req.rawBody)], { type }), 'voice.webm');
+      form.append('model_id', 'scribe_v2');
+      const upstream = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
+        method: 'POST', headers: { 'xi-api-key': key }, body: form,
+      });
+      if (!upstream.ok) { logger.error('ElevenLabs STT failed', { status: upstream.status }); res.status(502).json({ error: 'Voice transcription unavailable' }); return; }
+      const data = await upstream.json() as { text?: string };
+      res.json({ text: (data.text || '').slice(0, 2000) });
+    } catch (error) { logger.error('Voice transcription error', error); res.status(502).json({ error: 'Voice transcription unavailable' }); }
+  });
+});
+
+/** Short spoken guidance; credentials and medical records stay server-side. */
+export const voiceSpeak = onRequest({ region: 'asia-south1', secrets: [elevenLabsKey], maxInstances: 10 }, (req, res) => {
+  corsHandler(req, res, async () => {
+    if (req.method !== 'POST') { res.status(405).end(); return; }
+    if (!await verifiedVoiceUser(req)) { res.status(401).json({ error: 'Authentication required' }); return; }
+    const parsed = z.object({ text: z.string().trim().min(1).max(700) }).safeParse(req.body);
+    if (!parsed.success) { res.status(400).json({ error: 'Invalid speech text' }); return; }
+    const key = elevenLabsKey.value();
+    const voiceId = process.env.ELEVENLABS_VOICE_ID;
+    if (!key || !voiceId) { res.status(503).json({ error: 'Voice service not configured' }); return; }
+    try {
+      const upstream = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+        method: 'POST',
+        headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: parsed.data.text, model_id: 'eleven_multilingual_v2' }),
+      });
+      if (!upstream.ok) { logger.error('ElevenLabs TTS failed', { status: upstream.status }); res.status(502).json({ error: 'Voice playback unavailable' }); return; }
+      res.set('Content-Type', 'audio/mpeg');
+      res.set('Cache-Control', 'no-store');
+      res.send(Buffer.from(await upstream.arrayBuffer()));
+    } catch (error) { logger.error('Voice playback error', error); res.status(502).json({ error: 'Voice playback unavailable' }); }
+  });
+});
 
 // -------------------------
 // Assistant (server-side AI)

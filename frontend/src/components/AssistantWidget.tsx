@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   X, Send, CalendarPlus, Pill, HelpCircle, Sparkles,
-  Stethoscope, ChevronLeft, CheckCircle2, ArrowRight,
+  Stethoscope, ChevronLeft, CheckCircle2, ArrowRight, Mic, Square,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import {
@@ -18,6 +18,8 @@ import {
   SHOWCASE_HOSPITAL, type Doctor, type Slot,
 } from '../data/hospitals';
 import { getUserProfile, computeAgeFromDob } from '../data/user';
+import { classifyVoiceCommand } from '../data/voiceCommands';
+import { synthesizeVoice, transcribeVoice } from '../data/voice';
 
 // Routes where the floating companion should NOT appear (full-screen / staff).
 const HIDDEN_PREFIXES = ['/app/sos', '/hospital', '/doctor', '/admin'];
@@ -33,10 +35,16 @@ const uid = () => `m${Date.now()}_${idSeq++}`;
 export const AssistantWidget = () => {
   const { user } = useAuth();
   const loc = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ChatItem[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [voiceState, setVoiceState] = useState<'idle' | 'listening' | 'processing' | 'speaking'>('idle');
+  const [voiceError, setVoiceError] = useState('');
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [profileName, setProfileName] = useState<string | undefined>();
   const [prescriptions, setPrescriptions] = useState<Appointment[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -90,21 +98,97 @@ export const AssistantWidget = () => {
 
   const push = (item: ChatItem) => setItems((prev) => [...prev, item]);
 
-  const send = async (raw: string) => {
+  const speak = async (message: string) => {
+    try {
+      setVoiceState('speaking');
+      const blob = await synthesizeVoice(message.replace(/\*|#/g, '').slice(0, 700));
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => { URL.revokeObjectURL(url); setVoiceState('idle'); };
+      audio.onerror = () => { URL.revokeObjectURL(url); setVoiceState('idle'); setVoiceError('Audio playback failed. You can read the answer below.'); };
+      await audio.play();
+    } catch {
+      setVoiceState('idle');
+      setVoiceError('Voice playback unavailable. The text answer is still available.');
+    }
+  };
+
+  const send = async (raw: string, spoken = false) => {
     const text = raw.trim();
     if (!text || busy) return;
     setInput('');
     push({ id: uid(), kind: 'text', role: 'user', text });
     setBusy(true);
     try {
-      const res = await askAssistant(history, text, ctx);
+      // Explicit voice consent does not include sending prescription details to voice services.
+      const res = await askAssistant(history, text, spoken ? { userName: ctx.userName } : ctx);
       push({ id: uid(), kind: 'text', role: 'model', text: res.text });
+      if (spoken) await speak(res.text);
     } catch {
       push({ id: uid(), kind: 'text', role: 'model', text: 'Sorry, I had trouble responding just now. Please try again.' });
     } finally {
       setBusy(false);
     }
   };
+
+  const handleVoiceCommand = async (text: string) => {
+    const action = classifyVoiceCommand(text);
+    if (action === 'sos') {
+      setVoiceState('idle');
+      setOpen(false);
+      navigate('/app/sos?from=%2Fapp&voice=1');
+      return;
+    }
+    const routes: Record<string, string> = {
+      hospitals: '/app/care/hospitals', appointments: '/app/appointments',
+      vault: '/app/vault', help: '/app/safety',
+    };
+    if (routes[action]) {
+      setVoiceState('idle');
+      setOpen(false);
+      navigate(routes[action]);
+      return;
+    }
+    setVoiceState('idle');
+    await send(text, true);
+  };
+
+  const toggleRecording = async () => {
+    if (voiceState === 'listening') { recorderRef.current?.stop(); return; }
+    if (voiceState !== 'idle') return;
+    setVoiceError('');
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setVoiceError('Microphone recording is unavailable in this browser. Type your request instead.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const recorder = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      recorderRef.current = recorder;
+      recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        setVoiceState('processing');
+        try { await handleVoiceCommand(await transcribeVoice(new Blob(chunks, { type: recorder.mimeType }))); }
+        catch (error) { setVoiceState('idle'); setVoiceError(error instanceof Error ? error.message : 'Voice request failed. Type your request instead.'); }
+      };
+      recorder.start();
+      sessionStorage.setItem('arogya_voice_session_at', String(Date.now()));
+      setVoiceState('listening');
+    } catch {
+      setVoiceError('Microphone permission denied or unavailable. Type your request instead.');
+    }
+  };
+
+  useEffect(() => () => {
+    recorderRef.current?.stop();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    audioRef.current?.pause();
+  }, []);
 
   const startBooking = (seedSymptom?: string) => {
     if (seedSymptom) push({ id: uid(), kind: 'text', role: 'user', text: seedSymptom });
@@ -206,6 +290,17 @@ export const AssistantWidget = () => {
 
               {/* Composer */}
               <div className="shrink-0 p-3 pt-2">
+                <div className="mb-2 flex items-center gap-2">
+                  <button type="button" onClick={toggleRecording} disabled={voiceState === 'processing' || voiceState === 'speaking'}
+                    aria-label={voiceState === 'listening' ? 'Stop recording' : 'Talk to Kaya'}
+                    className="flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2 text-xs font-bold disabled:opacity-50">
+                    {voiceState === 'listening' ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                    {voiceState === 'listening' ? 'Stop' : 'Talk to Kaya'}
+                  </button>
+                  <span role="status" className="text-xs text-white/60">{voiceState === 'idle' ? 'English · हिंदी · Hinglish' : voiceState}</span>
+                </div>
+                {voiceError && <p role="alert" className="mb-2 text-xs text-amber-300">{voiceError}</p>}
+                <p className="mb-2 text-[10px] text-white/40">Voice uses ElevenLabs after you tap Talk. Say “SOS” for the emergency countdown. Text and manual SOS remain available.</p>
                 <form
                   onSubmit={(e) => { e.preventDefault(); send(input); }}
                   className="flex items-end gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2"
