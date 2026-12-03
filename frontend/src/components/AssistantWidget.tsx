@@ -20,6 +20,7 @@ import {
 import { getUserProfile, computeAgeFromDob } from '../data/user';
 import { classifyVoiceCommand } from '../data/voiceCommands';
 import { synthesizeVoice, transcribeVoice } from '../data/voice';
+import { requestMicrophone } from '../data/voiceTransport';
 
 // Routes where the floating companion should NOT appear (full-screen / staff).
 const HIDDEN_PREFIXES = ['/app/sos', '/hospital', '/doctor', '/admin'];
@@ -163,7 +164,7 @@ export const AssistantWidget = () => {
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await requestMicrophone(navigator.mediaDevices);
       streamRef.current = stream;
       const recorder = new MediaRecorder(stream);
       const chunks: Blob[] = [];
@@ -179,8 +180,8 @@ export const AssistantWidget = () => {
       recorder.start();
       sessionStorage.setItem('arogya_voice_session_at', String(Date.now()));
       setVoiceState('listening');
-    } catch {
-      setVoiceError('Microphone permission denied or unavailable. Type your request instead.');
+    } catch (error) {
+      setVoiceError(error instanceof Error ? error.message : 'Microphone unavailable. Type your request instead.');
     }
   };
 

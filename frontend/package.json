@@ -4,10 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node node_modules/vite/bin/vite.js",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
+    "build": "node node_modules/typescript/bin/tsc && node node_modules/vite/bin/vite.js build",
+    "preview": "node node_modules/vite/bin/vite.js preview",
     "build:functions": "npm --prefix ../backend/functions run build",
     "serve:functions": "npm --prefix ../backend/functions run serve",
     "build:all": "npm run build && npm run build:functions",
