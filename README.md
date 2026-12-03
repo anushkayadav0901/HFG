@@ -1,4 +1,12 @@
+![Aarogya Raksha — care when every second counts](assets/documentation/banner.svg)
+
 # Aarogya Raksha
+
+**Care when every second counts. AI × IoT × Connected Healthcare.**
+
+![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20Functions%20%7C%20Storage-ffca28?logo=firebase&logoColor=black) ![Status](https://img.shields.io/badge/status-prototype-f25d65)
+
+**Navigate:** [Features](#what-the-prototype-contains) · [Architecture](docs/ARCHITECTURE.md) · [Screenshots](#application-screenshots) · [Setup](#run-locally) · [Demo](docs/HFG_DEMO_SCRIPT.md) · [Pitch PDF](docs/HFG_Pitch_Deck.pdf) · [Deployment](docs/DEPLOYMENT.md)
 
 **Health domain | Hack for Good, IBS Hyderabad | Emergency help and everyday care in one place**
 
@@ -7,6 +15,10 @@ Aarogya Raksha began as our Smart India Hackathon healthcare project. This repos
 ## The problem and users
 
 In an accident, a bystander or injured person may struggle to request help, communicate location and medical context, and find a responding hospital quickly. Routine care is also fragmented across booking, records and emergency contacts. Aarogya Raksha serves patients, family contacts, volunteer responders and hospital teams. A low-friction voice interface is especially useful when hands are occupied or the user has limited digital literacy.
+
+The need is real, while this prototype's impact is unmeasured. The [WHO road traffic injuries fact sheet (2026)](https://www.who.int/news-room/fact-sheets/detail/road-traffic-injuries) estimates 1.16 million road deaths globally each year and identifies road injuries as the leading cause of death among ages 5–29. India's [Ministry of Road Transport and Highways, Road Accidents in India 2022](https://morth.nic.in/sites/default/files/RA_2022_30_Oct.pdf) records 4,61,312 reported crashes and 1,68,491 deaths in 2022. These are population-level figures, not outcomes attributable to this app. WHO's [Global report on health equity for persons with disabilities (2022)](https://www.who.int/publications/i/item/9789240063600) estimates 1.3 billion people experience significant disability, reinforcing the value of accessible interaction.
+
+**Vision:** make essential emergency and routine care information easier to reach for patients, families and care teams. **Mission:** demonstrate a connected path from sensor or manual incident input through a safe SOS flow, cloud records and optional voice access. Single-purpose tools address parts of this journey; the gap here is the handoff across them. This is a student engineering prototype, not a clinical system or emergency service.
 
 ## What the prototype contains
 
@@ -21,9 +33,21 @@ In an accident, a bystander or injured person may struggle to request help, comm
 | Aarogya voice | ElevenLabs Scribe transcription and multilingual speech via authenticated Firebase functions; voice SOS and navigation in Kaya | Implemented in code; live ElevenLabs call needs credentials and deployment verification |
 | Offline/demo | Local data fallback when Firebase is unconfigured | For synthetic demonstrations only; it does not send real alerts |
 
+The [feature map](docs/FEATURES.md) records each feature's problem, users, enabling technology and verification status.
+
+### Kaya and ElevenLabs
+
+Kaya is the existing health companion. ElevenLabs Scribe transcription and multilingual speech run through authenticated Functions. For example, a user can tap **Talk to Kaya**, say “SOS”, review the existing cancellable SOS countdown and cancel a false alarm. Explicit commands also open hospital discovery, appointments and Health Vault; general questions remain in Kaya. This voice layer can reduce taps when a screen is difficult to use. It requires an open page, microphone permission, a network connection and valid deployed credentials. [Voice design](docs/AI_AND_VOICE.md).
+
+### Emergency and IoT
+
+The Smart Helmet code path is **ESP32 sensors → local bridge → Firestore helmet document → crash watcher → SOS countdown**. The admin simulator is a separate synthetic test path. The optional Python severity model is research code, not certified clinical triage. [Smart Helmet](docs/IOT_AND_SMART_HELMET.md) · [Emergency workflow](docs/EMERGENCY_WORKFLOW.md).
+
 When a recent voice session exists and the page is visible, a helmet crash route attempts a spoken safety check while the original SOS countdown continues. The user can cancel a false alarm manually. Speech or autoplay failure never blocks the countdown. The browser microphone works only while the page is open and permission is granted. A Smart Helmet bridge can operate separately when its hardware, laptop bridge and Firebase service account are configured. The browser voice feature does not monitor a closed app.
 
 ## Architecture
+
+The [architecture guide](docs/ARCHITECTURE.md) contains eight source-aligned Mermaid diagrams: complete system, helmet detection, emergency sequence, Kaya pipeline, voice emergency, Firestore data model, access boundaries and patient journey. See also [database](docs/DATABASE.md) and [security](docs/SECURITY.md).
 
 ```mermaid
 flowchart LR
@@ -42,6 +66,24 @@ flowchart LR
 Voice request: user taps **Talk to Kaya**, grants microphone access, stops recording, and the authenticated function submits the short recording to ElevenLabs Scribe. Explicit commands route to the existing SOS countdown, hospital search, appointments or vault. General questions go to Kaya, which may use Gemini or its local fallback. ElevenLabs generates optional spoken guidance. The manual SOS button and typed chat remain usable if voice, network or microphone access fails. Voice responses omit prescription context before speech is sent to ElevenLabs.
 
 The SOS route starts a cancellation countdown; it is **not** a call to India's 112 or 108 service. In a real emergency, call the official emergency number directly. The app's own helper and hospital alerts depend on configured Firebase data and active participants. Demo mode stores synthetic data locally and must not be presented as a live emergency dispatch.
+
+## Application screenshots
+
+Captures in [`docs/screenshots`](docs/screenshots) show the running local app with synthetic demo data. They are not mockups or evidence of live cloud deployment. Use synthetic profiles only.
+
+| Patient dashboard | Kaya voice controls | SOS countdown |
+| :---: | :---: | :---: |
+| ![Patient dashboard in local demo](docs/screenshots/patient-dashboard.jpg) | ![Kaya widget with Talk to Kaya control](docs/screenshots/kaya-voice.jpg) | ![Cancellable SOS countdown in local demo](docs/screenshots/sos-countdown.jpg) |
+
+| Hospital portal | Doctor portal | Mobile dashboard |
+| :---: | :---: | :---: |
+| ![Hospital demo portal](docs/screenshots/hospital-portal.jpg) | ![Doctor synthetic queue](docs/screenshots/doctor-portal.jpg) | ![Mobile patient dashboard](docs/screenshots/mobile-dashboard.jpg) |
+
+[View all ten captures, including the landing page, Health Vault, care discovery and simulator](docs/screenshots/README.md).
+
+## Technology and project layout
+
+The UI uses React 19, TypeScript, Vite, Tailwind CSS and optional Capacitor. Firebase provides the configured Auth, Firestore, Storage and Functions paths. ElevenLabs supplies the implemented voice API integration; Gemini and Maps are optional. `frontend/` holds the app and tests; `backend/functions/` holds server endpoints; `firebase/` holds rules and indexes; `tools/helmet-bridge/` holds the device adapter; `ml_service/` holds research code. Vercel is the intended frontend host, with a new HFG deployment still pending.
 
 ## Run locally
 
@@ -70,6 +112,8 @@ Set `ELEVENLABS_API_KEY` as a Firebase Functions secret (`firebase functions:sec
 
 ## Testing and deployment
 
+[GitHub Actions CI](.github/workflows/ci.yml) runs frontend tests, frontend build and Functions build on Node 22. It does not verify hardware, live Firebase, ElevenLabs or actual emergency response. See the [testing scope](docs/TESTING.md) and [deployment checklist](docs/DEPLOYMENT.md).
+
 ```powershell
 cd frontend
 npm test
@@ -92,12 +136,22 @@ Use synthetic profiles only. Never test by generating real emergency alerts or c
 
 ## Safety, feasibility and limits
 
+The cloud architecture supports hosted clients, real-time listeners and server functions, but no measured availability, latency, scale or health outcome is claimed. A realistic next phase would test those properties with staged participants and controlled load. The potential social benefit is a clearer emergency handoff; user and provider evaluation remains future work.
+
 - Firebase Auth protects the voice endpoints; the key stays in a server secret. Storage rules restrict medical files to their owner. The demo mode is local and cannot validate cloud access controls.
 - Kaya is general guidance, not a clinician. It must not diagnose or prescribe. The app shows 112 and 108 for urgent care.
 - Staff roles require trusted provisioning. The original doctor placeholder has been replaced with a queue tied to a provisioned doctor ID, but its live multi-user workflow is unverified. Some SOS collaboration rules are broader than patient-only access and need a dedicated responder membership model before real patient use. The active-request check reduces duplicate alerts but is not an atomic multi-device lock.
 - The original phone OTP UI uses Firebase phone verification when configured. Demo mode accepts synthetic OTP input only and should never be used for real patient records.
 - ElevenLabs calls, mobile microphone behaviour, physical helmet data and the new HFG deployment have not yet been verified with production credentials. API and network failures show text/manual alternatives.
 - Future work: responder-scoped Firestore policies, end-to-end emulator tests, rate limits on voice calls, clinical review, verified multilingual voice quality, and a consented mobile background service for hardware alerts.
+
+## Roadmap
+
+1. Tighten responder membership, staff provisioning and phone lookup privacy; test rules in Firebase emulators.
+2. Verify live ElevenLabs, Firebase and hospital/doctor workflows with consented test accounts.
+3. Test physical helmet telemetry and mobile background behaviour safely, including false positives.
+4. Conduct accessibility, language quality, usability and clinical safety reviews.
+5. Add observability, rate limits and measured reliability before any real-world pilot.
 
 ## Attribution and submission
 

@@ -20,7 +20,7 @@ for name, path in [('Arial', 'C:/Windows/Fonts/arial.ttf'), ('Arial-Bold', 'C:/W
     pdfmetrics.registerFont(TTFont(name, path))
 
 c = canvas.Canvas(str(OUT), pagesize=(W, H))
-c.setTitle('Aarogya Raksha - Hack for Good pitch')
+c.setTitle('Aarogya Raksha - Hack for Good VYUH 11.0 pitch')
 c.setAuthor('Aarogya Raksha team')
 
 def color(value): c.setFillColor(HexColor(value))
@@ -45,7 +45,7 @@ def base(index, title, kicker=None):
     text(48, 478, title, 31, True)
     if kicker: text(49, 444, kicker, 14, fill=MUTED)
     rule(48, 425, 864, RED)
-    text(48, 26, 'AAROGYA RAKSHA  /  HACK FOR GOOD', 10, True, MUTED)
+    text(48, 26, 'AAROGYA RAKSHA  /  VYUH 11.0', 10, True, MUTED)
     text(892, 26, f'{index:02d}', 11, True, MUTED)
 
 def step(x, y, number, title, subtitle, accent=TEAL):
@@ -68,7 +68,7 @@ text(52, 337, 'Aarogya', 57, True)
 text(52, 270, 'Raksha', 57, True)
 text(53, 205, 'Emergency response that connects', 24)
 text(53, 173, 'people, care and voice', 24)
-text(53, 84, 'Hack for Good  |  IBS Hyderabad  |  December 2026', 15, fill=MUTED)
+text(53, 84, 'Hack for Good - VYUH 11.0  |  IBS Hyderabad  |  December 2026', 15, fill=MUTED)
 c.showPage()
 
 base(1, 'The first minutes are fragmented', 'A healthcare coordination problem, especially for an injured or isolated person')
@@ -99,7 +99,7 @@ for x, title, body, accent in [
     box(x, 223, 198, 145); dot(x+28, 333, accent); text(x+18, 286, title, 20, True); text(x+18, 250, body, 12, fill=MUTED)
 for x in (248, 467, 686):
     c.setStrokeColor(HexColor(TEAL)); c.setLineWidth(3); c.line(x, 295, x+15, 295)
-text(48, 152, 'Debounce repeated critical readings. Reuse an already active SOS.', 19, True)
+text(48, 152, 'Debounce repeated readings. Check for an active SOS first.', 19, True)
 text(48, 110, 'No physical helmet run is claimed for this HFG build.', 16, fill=MUTED)
 c.showPage()
 
