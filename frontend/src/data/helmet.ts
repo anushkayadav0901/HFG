@@ -23,7 +23,7 @@
  *   } | null
  */
 
-import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, getDocFromServer, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase/client';
 import { isDemoMode } from '../app/env';
 
@@ -126,6 +126,12 @@ function mapHelmet(uid: string, data: any): HelmetDevice {
  * Live listener for the user's helmet status. Emits `null` if no helmet is
  * paired yet. Useful to drive the dashboard "Helmet Status" card.
  */
+export async function getHelmetStatus(uid: string): Promise<HelmetDevice | null> {
+  if (isDemoMode) return loadDemo(uid);
+  const snapshot = await getDocFromServer(doc(db, 'helmets', uid));
+  return snapshot.exists() ? mapHelmet(uid, snapshot.data()) : null;
+}
+
 export function listenHelmet(uid: string, cb: (h: HelmetDevice | null) => void): () => void {
   if (!uid) { cb(null); return () => {}; }
 

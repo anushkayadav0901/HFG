@@ -8,7 +8,7 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import {
   askAssistant, ASSISTANT_NAME,
-  type AssistantMessage, type AssistantContext,
+  type AssistantMessage,
 } from '../data/assistant';
 import {
   listAppointments, createAppointment, type Appointment,
@@ -19,6 +19,8 @@ import {
 } from '../data/hospitals';
 import { getUserProfile, computeAgeFromDob } from '../data/user';
 import { classifyVoiceCommand } from '../data/voiceCommands';
+import { kayaIntent } from '../data/kayaIntent';
+import { runKayaAction, type KayaCard, type KayaContext } from '../data/kayaActions';
 import { synthesizeVoice, transcribeVoice } from '../data/voice';
 import { requestMicrophone } from '../data/voiceTransport';
 
@@ -28,12 +30,18 @@ const HIDDEN_PREFIXES = ['/app/sos', '/hospital', '/doctor', '/admin'];
 type ChatItem =
   | { id: string; kind: 'text'; role: 'user' | 'model'; text: string }
   | { id: string; kind: 'booking' }
+  | { id: string; kind: 'actions'; cards: KayaCard[] }
   | { id: string; kind: 'prescriptions'; data: Appointment[] };
 
 let idSeq = 0;
 const uid = () => `m${Date.now()}_${idSeq++}`;
 
 export const AssistantWidget = () => {
+  const { user } = useAuth();
+  return <KayaSession key={user?.uid ?? 'guest'} />;
+};
+
+const KayaSession = () => {
   const { user } = useAuth();
   const loc = useLocation();
   const navigate = useNavigate();
@@ -49,6 +57,13 @@ export const AssistantWidget = () => {
   const [profileName, setProfileName] = useState<string | undefined>();
   const [prescriptions, setPrescriptions] = useState<Appointment[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const actionContext = useRef<KayaContext>({ doctors: [], expires: 0 });
+  const [toolStatus, setToolStatus] = useState('');
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
 
   const hidden = HIDDEN_PREFIXES.some((p) => loc.pathname.startsWith(p));
   const onApp = loc.pathname.startsWith('/app');
@@ -58,11 +73,6 @@ export const AssistantWidget = () => {
     () => items.filter((i): i is Extract<ChatItem, { kind: 'text' }> => i.kind === 'text')
       .map((i) => ({ role: i.role, text: i.text })),
     [items],
-  );
-
-  const ctx: AssistantContext = useMemo(
-    () => ({ userName: profileName?.split(' ')[0], prescriptions }),
-    [profileName, prescriptions],
   );
 
   // Load profile + prescriptions when the panel first opens (for context + cards).
@@ -122,18 +132,33 @@ export const AssistantWidget = () => {
     push({ id: uid(), kind: 'text', role: 'user', text });
     setBusy(true);
     try {
-      // Explicit voice consent does not include sending prescription details to voice services.
-      const res = await askAssistant(history, text, spoken ? { userName: ctx.userName } : ctx);
+      const intent = kayaIntent(text);
+      const isSos = classifyVoiceCommand(text) === 'sos';
+      if (intent) setToolStatus(intent.tool === 'doctors' ? 'Searching the doctor directory…' : intent.tool === 'availability' ? 'Checking appointment times…' : 'Checking the app…');
+      const res = isSos ? {
+        text: 'Use the emergency button below to open the SOS countdown.',
+        cards: [{ title: 'Emergency SOS', detail: 'You can cancel before the countdown finishes.', links: [{ label: 'Open SOS countdown', to: '/app/sos' }] }],
+      } : intent ? await runKayaAction(intent, user, actionContext.current)
+        : { text: (await askAssistant(history, text, {})).text };
+      if (!active.current) return;
       push({ id: uid(), kind: 'text', role: 'model', text: res.text });
+      if ('cards' in res && res.cards?.length) push({ id: uid(), kind: 'actions', cards: res.cards });
       if (spoken) await speak(res.text);
     } catch {
       push({ id: uid(), kind: 'text', role: 'model', text: 'Sorry, I had trouble responding just now. Please try again.' });
     } finally {
       setBusy(false);
+      setToolStatus('');
     }
   };
 
   const handleVoiceCommand = async (text: string) => {
+    if (!active.current) return;
+    if (kayaIntent(text)) {
+      setVoiceState('idle');
+      await send(text, true);
+      return;
+    }
     const action = classifyVoiceCommand(text);
     if (action === 'sos') {
       setVoiceState('idle');
@@ -267,6 +292,15 @@ export const AssistantWidget = () => {
                 {items.map((it) => {
                   if (it.kind === 'text') return <Bubble key={it.id} role={it.role} text={it.text} />;
                   if (it.kind === 'booking') return <BookingCard key={it.id} user={user} profileName={profileName} onDone={(msg) => push({ id: uid(), kind: 'text', role: 'model', text: msg })} />;
+                  if (it.kind === 'actions') return <div key={it.id} className="space-y-2">{it.cards.map((card, index) => (
+                    <article key={index} className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-3">
+                      <h3 className="text-sm font-bold text-white">{card.title}</h3>
+                      <p className="mt-1 text-xs text-white/65">{card.detail}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">{card.links.map(action => (
+                        <Link key={action.to} to={action.to} onClick={() => setOpen(false)} className="rounded-full bg-white/10 px-3 py-2 text-xs font-semibold text-emerald-200">{action.label}</Link>
+                      ))}</div>
+                    </article>
+                  ))}</div>;
                   if (it.kind === 'prescriptions') return <PrescriptionCards key={it.id} data={it.data} onAsk={(q) => send(q)} />;
                   return null;
                 })}
@@ -277,7 +311,7 @@ export const AssistantWidget = () => {
                       <span className="h-2 w-2 rounded-full bg-emerald-400/70 animate-bounce" style={{ animationDelay: '150ms' }} />
                       <span className="h-2 w-2 rounded-full bg-emerald-400/70 animate-bounce" style={{ animationDelay: '300ms' }} />
                     </span>
-                    {ASSISTANT_NAME} is typing…
+                    {toolStatus || 'Kaya is responding…'}
                   </div>
                 )}
               </div>

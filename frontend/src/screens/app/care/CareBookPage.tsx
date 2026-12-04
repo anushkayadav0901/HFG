@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../../auth/AuthProvider';
-import { createAppointment } from '../../../data/appointments';
+import { createAppointment, listAppointments } from '../../../data/appointments';
 import { getUserProfile, computeAgeFromDob } from '../../../data/user';
 import {
   SHOWCASE_HOSPITAL, SHOWCASE_HOSPITAL_ID, getDepartment, getHospitalById,
@@ -40,8 +40,9 @@ export const CareBookPage = () => {
     return Array.from(map.entries());
   }, [slots]);
 
-  const [selectedDay, setSelectedDay] = useState<string>(() => slotsByDay[0]?.[0] ?? 'Today');
-  const [selectedKey, setSelectedKey] = useState<string>('');
+  const initialSlot = slots.find(slot => slot.key === params.get('slot'));
+  const [selectedDay, setSelectedDay] = useState<string>(() => initialSlot?.dateLabel ?? slotsByDay[0]?.[0] ?? 'Today');
+  const [selectedKey, setSelectedKey] = useState<string>(() => initialSlot?.key ?? '');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -85,9 +86,18 @@ export const CareBookPage = () => {
   };
 
   const bookAppointment = async (payment?: GpaySuccess) => {
-    if (!selectedSlot || !user) return;
+    if (!selectedSlot || !user || busy) return;
     setBusy(true); setErr(null); setOk(null);
     try {
+      if (!generateSlots().some(slot => slot.key === selectedSlot.key)) {
+        setErr('That time is no longer available. Choose a later slot.');
+        return;
+      }
+      const existing = await listAppointments(user.uid);
+      if (existing.some(item => item.status === 'scheduled' && item.doctorId === doctor.id && +item.startAt === +selectedSlot.start)) {
+        setErr('You already have an appointment with this doctor at that time.');
+        return;
+      }
       // Snapshot the patient's name/age/blood group so the hospital portal can
       // show who's booked without needing access to the patient's profile.
       let patientName: string | undefined = user.displayName ?? undefined;
