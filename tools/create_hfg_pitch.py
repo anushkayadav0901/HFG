@@ -103,12 +103,12 @@ text(48, 152, 'Debounce repeated readings. Check for an active SOS first.', 19, 
 text(48, 110, 'No physical helmet run is claimed for this HFG build.', 16, fill=MUTED)
 c.showPage()
 
-base(4, 'Kaya now accepts voice commands', 'ElevenLabs adds speech input and spoken guidance to the existing assistant')
+base(4, 'Kaya connects conversation to care', 'ElevenLabs voice and typed requests use the same app tools')
 step(48, 215, 1, 'Listen', 'Tap to grant microphone', BLUE)
 step(351, 215, 2, 'Understand', 'Scribe transcribes speech', TEAL)
 step(654, 215, 3, 'Act', 'Open a real app workflow', RED)
 text(48, 163, '“SOS” opens the existing cancellable emergency flow.', 21, True)
-text(48, 123, 'Hospital, appointment and record commands open their existing screens.', 18, fill=MUTED)
+text(48, 123, 'Demo doctor cards open booking with the selected time. The patient confirms.', 18, fill=MUTED)
 text(48, 83, 'Live API use needs Firebase deployment, an ElevenLabs key and a voice ID.', 15, fill=MUTED)
 c.showPage()
 

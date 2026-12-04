@@ -93,7 +93,12 @@ flowchart LR
   User[User speaks] --> Mic[Browser microphone]
   Mic --> Fn[Authenticated voiceTranscribe function]
   Fn --> Scribe[ElevenLabs Scribe]
-  Scribe --> Router[Explicit command classifier]
+  Scribe --> Router[Validated Kaya intent routing]
+  Typed[Typed request] --> Router
+  Router -->|Read-only patient tools| Data[Existing Firebase services]
+  Data --> Cards[Interactive healthcare cards]
+  Router -->|Synthetic doctor discovery| Demo[Existing demo directory and slots]
+  Demo --> Cards
   Router -->|SOS, hospital, appointment, vault| UI[Existing app routes]
   Router -->|General question| Kaya[Kaya assistant]
   Kaya --> Assistant[Assistant function or local fallback]

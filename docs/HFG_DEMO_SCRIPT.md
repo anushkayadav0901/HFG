@@ -2,6 +2,8 @@
 
 ## Five-minute run of show
 
+For the Kaya segment, type “Mujhe skin specialist chahiye” with a synthetic account, ask “Is that doctor available tomorrow?”, then select a time and review the populated booking screen. Confirm explicitly using synthetic data. Ask “Meri next appointment kab hai?” to see the resulting appointment card. Repeat by voice only after checking live ElevenLabs credentials. Use the regular SOS cancel flow for the emergency segment.
+
 **0:00-0:50. Problem.** An accident can leave a person unable to type or coordinate help. Aarogya Raksha puts SOS, location context and everyday care in the same patient app. This is our original SIH project, now developed further for Hack for Good.
 
 **0:50-1:45. Existing ecosystem.** Show dashboard, Medical ID, Safety Circle, care and Health Vault. Point out that cloud-backed information requires an authenticated, configured Firebase project. Use synthetic data.

@@ -39,6 +39,8 @@ The [feature map](docs/FEATURES.md) records each feature's problem, users, enabl
 
 ### Kaya and ElevenLabs
 
+**Action-oriented Kaya.** Ask for a dermatologist, follow up with “Is that doctor available tomorrow?”, and open the existing booking screen from a result card. The current bookable directory and generated times are synthetic. Kaya also opens Medical ID, hospital discovery and helmet status, and reads the signed-in user's upcoming appointment, Vault count and active SOS through existing data services. [Kaya’s tool boundaries](docs/AI_AND_VOICE.md) · [Doctor discovery screenshot](docs/screenshots/kaya-doctor-discovery.jpg).
+
 Kaya is the existing health companion. ElevenLabs Scribe transcription and multilingual speech run through authenticated Functions. For example, a user can tap **Talk to Kaya**, say “SOS”, review the existing cancellable SOS countdown and cancel a false alarm. Explicit commands also open hospital discovery, appointments and Health Vault; general questions remain in Kaya. This voice layer can reduce taps when a screen is difficult to use. It requires an open page, microphone permission, a network connection and valid deployed credentials. [Voice design](docs/AI_AND_VOICE.md).
 
 ### Emergency and IoT

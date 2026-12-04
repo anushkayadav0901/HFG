@@ -39,6 +39,7 @@ try {
   const go = async (route, ms = 1400) => { await call('Page.navigate', { url: `${base}#${route}` }); await wait(ms); };
   const js = async expression => (await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.value;
   const shot = async (name, width = 1440, height = 900) => {
+    if (process.env.CAPTURE_ONLY && process.env.CAPTURE_ONLY !== name) return;
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
     await wait(500);
     const { data } = await call('Page.captureScreenshot', { format: 'jpeg', quality: 82, captureBeyondViewport: false });
@@ -52,6 +53,21 @@ try {
   await js(`sessionStorage.setItem('demo_logged_in','true'); window.dispatchEvent(new Event('demo-auth-changed'))`);
   await wait(300); await shot('patient-dashboard');
   await js(`document.querySelector('button[aria-label^="Open Kaya"]')?.click()`); await wait(600); await shot('kaya-voice');
+  await js(`document.querySelector('textarea[placeholder^="Message Kaya"]')?.focus()`);
+  await call('Input.insertText', { text: 'Mujhe skin specialist chahiye' });
+  await wait(250);
+  await js(`document.querySelector('textarea[placeholder^="Message Kaya"]')?.closest('form')?.requestSubmit()`);
+  await wait(700);
+  if (await js(`document.body.innerText.includes('matching demo options')`)) await shot('kaya-doctor-discovery', 480, 880);
+  if (process.env.CAPTURE_ONLY === 'kaya-booking') {
+    await js(`document.querySelector('article a[href*="&slot="]')?.click()`);
+    await wait(750);
+    if (!await js(`location.hash.includes('/app/care/book') && location.hash.includes('&slot=') && document.body.innerText.includes('Dr. Sunita Rao')`)) {
+      throw Error('Demo slot did not open the existing doctor booking page');
+    }
+    await shot('kaya-booking', 480, 880);
+  }
+  await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await js(`document.querySelector('button[aria-label="Close"]')?.click()`); await wait(400);
   await js(`location.hash = '#/app/vault'`); await wait(700); await shot('health-vault');
   await js(`location.hash = '#/app/care'`); await wait(700); await shot('care-discovery');

@@ -7,6 +7,8 @@ These JPEGs were taken from the local Vite app on 3 December 2026 using a synthe
 | [Landing](landing.jpg) | Public project entry and helmet image |
 | [Patient dashboard](patient-dashboard.jpg) | Emergency and care actions, unpaired helmet state |
 | [Kaya voice](kaya-voice.jpg) | Existing assistant and Talk to Kaya control; no live API call shown |
+| [Kaya doctor discovery](kaya-doctor-discovery.jpg) | Typed Hinglish request showing a synthetic dermatologist and demo slots |
+| [Kaya booking handoff](kaya-booking.jpg) | Existing booking screen opened from a Kaya slot card |
 | [SOS countdown](sos-countdown.jpg) | Cancellable local-demo countdown |
 | [Health Vault](health-vault.jpg) | Empty synthetic vault state |
 | [Care discovery](care-discovery.jpg) | Care route |

@@ -1,5 +1,19 @@
 # Kaya and voice interaction
 
+## Action tools
+
+Kaya classifies supported text and ElevenLabs transcripts into a fixed set of typed intents before general chat. Application code chooses the service and derives the identity from the current Firebase session. The model cannot execute tools or supply a user ID. Doctor context remembers up to five result IDs for five minutes and resets when the signed-in user changes. Ordinal follow-ups outside that list ask for clarification.
+
+| Intent | Result |
+| --- | --- |
+| Doctor search and availability | Filter the existing showcase directory and preview generated demo times. Choosing a time opens the existing booking screen. |
+| Upcoming appointment | Read the current patient's appointments and show the next scheduled visit. |
+| Health Vault and Medical ID | Read the current patient's record count and link to the existing screens. |
+| Helmet and hospital discovery | Link to the existing dashboard and discovery screens. |
+| SOS | Read the user's active status or open the existing cancellable workflow. |
+
+Cards stay in the browser. The general chat request no longer gets the user's prescription context. The typed intent pipeline does not require Gemini or ElevenLabs. Live Firebase, microphone and ElevenLabs verification still requires configured services. Booking rechecks time validity and the patient's existing appointment list. That check does not lock a slot across accounts or devices.
+
 Kaya is the existing in-app health companion. The HFG work adds a voice input/output path to the same widget, rather than introducing a second assistant. Users can type or tap **Talk to Kaya**. Explicit commands such as “SOS” navigate to the existing SOS countdown; hospital, appointment and vault commands open the corresponding application routes. General questions stay in Kaya's chat path. The assistant is guidance and navigation, not diagnosis or prescribing.
 
 ## Request path
