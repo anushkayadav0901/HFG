@@ -6,6 +6,8 @@
 
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20Functions%20%7C%20Storage-ffca28?logo=firebase&logoColor=black) ![Status](https://img.shields.io/badge/status-prototype-f25d65)
 
+[![CI](https://github.com/anushkayadav0901/HFG/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/anushkayadav0901/HFG/actions/workflows/ci.yml)
+
 **Navigate:** [Features](#what-the-prototype-contains) · [Architecture](docs/ARCHITECTURE.md) · [Screenshots](#application-screenshots) · [Setup](#run-locally) · [Demo](docs/HFG_DEMO_SCRIPT.md) · [Pitch PDF](docs/HFG_Pitch_Deck.pdf) · [Deployment](docs/DEPLOYMENT.md)
 
 **Health domain | Hack for Good, IBS Hyderabad | Emergency help and everyday care in one place**
