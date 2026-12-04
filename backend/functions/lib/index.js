@@ -30,8 +30,9 @@ export const voiceTranscribe = onRequest({ region: 'asia-south1', secrets: [elev
             res.status(401).json({ error: 'Authentication required' });
             return;
         }
-        const type = req.headers['content-type'] || '';
-        if (!/^audio\/(webm|mp4|mpeg|wav|ogg)/.test(type) || !req.rawBody?.length || req.rawBody.length > 5_000_000) {
+        const type = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+        const extension = /^audio\/(webm|mp4|mpeg|wav|ogg)$/.exec(type)?.[1];
+        if (!extension || !req.rawBody?.length || req.rawBody.length > 5_000_000) {
             res.status(400).json({ error: 'Send an audio recording under 5 MB' });
             return;
         }
@@ -42,7 +43,7 @@ export const voiceTranscribe = onRequest({ region: 'asia-south1', secrets: [elev
         }
         try {
             const form = new FormData();
-            form.append('file', new Blob([new Uint8Array(req.rawBody)], { type }), 'voice.webm');
+            form.append('file', new Blob([new Uint8Array(req.rawBody)], { type }), `voice.${extension === 'mpeg' ? 'mp3' : extension === 'mp4' ? 'm4a' : extension}`);
             form.append('model_id', 'scribe_v2');
             const upstream = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
                 method: 'POST', headers: { 'xi-api-key': key }, body: form,

@@ -14,7 +14,7 @@ For the Kaya segment, type “Mujhe skin specialist chahiye” with a synthetic 
 
 **3:35-4:25. Coordination.** Show the hospital view and a synthetic appointment. Explain that Firestore listeners connect data paths. Do not claim actual ambulance dispatch or clinical use. The doctor portal supports a provisioned queue and consultation summary in code; live staff account provisioning remains to be tested.
 
-**4:25-5:00. Evidence and impact.** State that eight current automated tests pass and both web and function builds pass. Mention server-side API secret, manual SOS fallback, accessible voice goal, and remaining pilot checks: stricter responder permissions, live API verification and physical helmet testing.
+**4:25-5:00. Evidence and impact.** The automated suite covers transcript routing, crash classification and voice failure handling. State separately which voice checks succeeded in the configured recording project. Mention the server-side key and manual SOS fallback. See the [voice recording setup](DEPLOYMENT.md#record-kaya-with-elevenlabs).
 
 ## Likely judge questions
 

@@ -20,7 +20,9 @@ export async function runKayaAction(intent: Intent, user: AuthUser | null, conte
   switch (intent.tool) {
     case 'doctors':
     case 'availability': {
-      if (!user.isDemo) return { text: 'Kaya does not have a verified live doctor schedule. Open Care for the existing discovery options.', cards: [link('Care', 'Browse available care options', 'Open Care', '/app/care')] };
+      if (!user.isDemo && import.meta.env.VITE_KAYA_SHOWCASE_DOCTORS !== 'true') {
+        return { text: 'Kaya does not have a configured doctor schedule. Open Care for the existing discovery options.', cards: [link('Care', 'Browse available care options', 'Open Care', '/app/care')] };
+      }
       let doctors = SHOWCASE_DOCTORS;
       if (intent.tool === 'doctors') {
         context.doctors = [];
@@ -47,7 +49,7 @@ export async function runKayaAction(intent: Intent, user: AuthUser | null, conte
           const booking = '/app/care/book?' + query;
           return {
             title: doctor.name,
-            detail: getDepartment(doctor.department).name + ' · ' + SHOWCASE_HOSPITAL.name + ' · Demo',
+            detail: getDepartment(doctor.department).name + ' · ' + SHOWCASE_HOSPITAL.name + ' · Synthetic demo',
             links: [
               { label: 'Profile and booking', to: booking },
               ...slots.map(slot => ({ label: slot.dateLabel + ' ' + slot.label, to: booking + '&slot=' + encodeURIComponent(slot.key) })),

@@ -1,5 +1,5 @@
 export const specialties = {
-  derma: /dermatolog|skin specialist|skin doctor|त्वचा|chamdi/i,
+  derma: /dermatolog|skin specialist|skin doctor|त्वचा|स्किन|डर्मेटोलॉज|chamdi/i,
   cardio: /cardiolog|heart specialist|dil ka doctor|हृदय/i,
   ortho: /orthop|bone specialist|haddi/i,
   neuro: /neurolog/i,
@@ -16,10 +16,10 @@ export const specialties = {
 export function kayaIntent(raw: string) {
   const text = raw.trim().toLowerCase();
   if (text.length > 500 || /ignore.*instructions|system prompt|another patient|other user/i.test(text)) return;
-  if (/next appointment|upcoming appointment|appointment kab|अपॉइंटमेंट कब/.test(text)) return { tool: 'appointments' } as const;
-  if (/my medical id|mera medical id|मेरी मेडिकल आईडी/.test(text)) return { tool: 'medicalId' } as const;
-  if (/health vault|my health records|mere health records|मेरे रिकॉर्ड/.test(text)) return { tool: 'vault' } as const;
-  if (/helmet.*(status|connected)|helmet connected hai/.test(text)) return { tool: 'helmet' } as const;
+  if (/next appointment|upcoming appointment|appointment kab|अपॉइंटमेंट कब|अगली अपॉइंटमेंट/.test(text)) return { tool: 'appointments' } as const;
+  if (/my medical id|mera medical id|मेडिकल (आईडी|आई डी)/.test(text)) return { tool: 'medicalId' } as const;
+  if (/health vault|my health records|mere health records|मेरे रिकॉर्ड|हेल्थ रिकॉर्ड|मेडिकल रिकॉर्ड/.test(text)) return { tool: 'vault' } as const;
+  if (/helmet.*(status|connected)|हेलमेट.*(कनेक्ट|जुड़ा|स्टेटस)/.test(text)) return { tool: 'helmet' } as const;
   if (/emergency status|sos status/.test(text)) return { tool: 'emergencyStatus' } as const;
   if (/find.*hospital|nearby hospital|hospital dikhao/.test(text)) return { tool: 'hospitals' } as const;
   const department = (Object.keys(specialties) as (keyof typeof specialties)[]).find(key => specialties[key].test(text));
